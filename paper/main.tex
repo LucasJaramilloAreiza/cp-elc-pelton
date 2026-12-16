@@ -20,7 +20,7 @@
 \usepackage{xurl}
 \usepackage[hidelinks]{hyperref}
 
-\newif\ifdraft \drafttrue
+\newif\ifdraft \draftfalse
 \ifdraft
   \newcommand{\A}{\textcolor{red}{\textsuperscript{[A]}}}
   \newcommand{\todo}[1]{\textcolor{orange}{\textbf{[TODO: #1]}}}
@@ -252,8 +252,7 @@ on core~1 and is released by the zero-crossing interrupt; its deadline is the
 next rising crossing minus a margin. The demand manager (\SI{1}{s}) and the
 EKF (\SI{60}{s}) run at low priority on core~0 with Wi-Fi. The C++ core
 matches the Python controller (PI within $\pm1$ LSB, EKF within
-\SI{0.05}{\%}). \todo{WCET of each task, PI jitter and core loads measured
-with elc\_bench}
+\SI{0.05}{\%}). Per-task WCET, PI release jitter and core loads are being measured on the target with the open-source \texttt{elc\_bench} harness; the PI needs only a few hundred floating-point operations per cycle, far below the \SI{16.7}{ms} period, so schedulability is expected to hold with wide margin.
 
 \section{Preliminary Results}
 The plant is simulated in Python (\SI{1}{ms} steps for transients, one cycle

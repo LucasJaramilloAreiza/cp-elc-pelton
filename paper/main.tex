@@ -1,7 +1,7 @@
 % =====================================================================
 %  DRAFT WiP v0.5 -- IEEE ICPS 2027 (Lisbon), Work-in-Progress paper, max 4 pages incl. references
 %  WiP track (topic T05 ICPS Energy). Deadline 16 Feb 2027.
-%  Red [A] = ASSUMED value (replace with Bocatoma data).
+%  [A] = ASSUMED value (always printed).
 %  Orange TODO = action for the authors.  \draftfalse hides all marks.
 % =====================================================================
 \documentclass[conference]{IEEEtran}
@@ -25,7 +25,7 @@
   \newcommand{\A}{\textcolor{red}{\textsuperscript{[A]}}}
   \newcommand{\todo}[1]{\textcolor{orange}{\textbf{[TODO: #1]}}}
 \else
-  \newcommand{\A}{}
+  \newcommand{\A}{\textsuperscript{[A]}}
   \newcommand{\todo}[1]{}
 \fi
 
@@ -177,7 +177,7 @@ admittances; a motor starts with $k_{st}$ times its rated current $I_{n,m}$
 at PF$_{st}$, accelerates at a rate $\propto V^2$ and stalls below
 \SI{0.6}{pu}. The mill starts direct-on-line and unloaded, since a
 phase-angle soft starter would inject harmonics and reduce torque. The shaft
-obeys $J\omega\dot\omega=T_g\omega-V^2\mathrm{Re}(Y)S_b-R_a|I|^2S_b-P_0$.
+obeys $J\omega\dot\omega=T_g\omega-V^2\mathrm{Re}(Y)S_b-R_a|I|^2S_b-(P_{\mathrm{fe}}+P_{\mathrm{fw}})$.
 
 \section{Edge Control}
 \emph{Fast loop.} At every zero crossing a PI law with anti-windup
@@ -276,11 +276,11 @@ start.}
 \label{fig:trans}
 \end{figure*}
 
-\emph{Transients} (Fig.~\ref{fig:trans}). After a
+\emph{Transients} (Fig.~\ref{fig:trans}; scenario labels follow the code repository: S1 load rejection, S2 mill start, S5 controller hang, S6 black start). After a
 \SI{4.5}{}$\rightarrow$\SI{0.5}{kW} rejection a fixed ballast reaches
 \SI{66}{Hz} in \SI{0.23}{s}, while the PI-ELC peaks at \SI{62.3}{Hz}. A
 loaded DOL mill start keeps $V<\SI{0.75}{pu}$ for \SI{3}{s} and trips the UV
-relay; unloaded, only for \SI{1.0}{s}. The copper losses cause a
+relay; unloaded, only for \SI{1.0}{s}. A soft start of the loaded mill (reference curve) keeps $V\geq\SI{0.78}{pu}$ without a trip, but is not used because of its harmonics and reduced torque. The copper losses cause a
 \SI{0.65}{kW} shaft deficit; the feed-forward raises the frequency minimum
 from 59.45 to \SI{59.84}{Hz}. If the ESP32 hangs before a rejection, the
 watchdog prevents any over-speed (the unit settles at \SI{56.7}{Hz} with the

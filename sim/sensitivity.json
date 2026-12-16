@@ -1,0 +1,232 @@
+{
+ "v_pred_nominal_model": 0.6919892635239676,
+ "s2": {
+  "nominal": {
+   "vmin": 0.679793934454977,
+   "fmin": 59.45013388069374,
+   "t_below_075": 1.042,
+   "trip": null
+  },
+  "Xs-25": {
+   "vmin": 0.7413056531024155,
+   "fmin": 58.6924660670128,
+   "t_below_075": 0.504,
+   "trip": null
+  },
+  "Xs+25": {
+   "vmin": 0.6276972299472452,
+   "fmin": 59.41759592367471,
+   "t_below_075": 1.218,
+   "trip": null
+  },
+  "kappa-20": {
+   "vmin": 0.6471529312755865,
+   "fmin": 59.7760224243937,
+   "t_below_075": 1.165,
+   "trip": null
+  },
+  "kappa+20": {
+   "vmin": 0.7109387016058188,
+   "fmin": 59.088293103778774,
+   "t_below_075": 0.9400000000000001,
+   "trip": null
+  },
+  "J-25": {
+   "vmin": 0.6776702342657036,
+   "fmin": 59.416833234513376,
+   "t_below_075": 1.042,
+   "trip": null
+  },
+  "J+25": {
+   "vmin": 0.6798314316233656,
+   "fmin": 59.47059835834488,
+   "t_below_075": 1.043,
+   "trip": null
+  },
+  "Q-25": {
+   "vmin": 0.6809970698910341,
+   "fmin": 58.07889016666994,
+   "t_below_075": 1.055,
+   "trip": null
+  },
+  "Q+25": {
+   "vmin": 0.670465470365938,
+   "fmin": 59.57552849071315,
+   "t_below_075": 1.076,
+   "trip": null
+  }
+ },
+ "daily": {
+  "nominal": {
+   "trips": 0,
+   "ENS_pct_res": 10.345946608059604,
+   "ENS_pct_crit": 0.0,
+   "res_time_avail": 95.9953703794717,
+   "mill_done_pct": 100.0,
+   "pump_h": 4.000004629594796,
+   "motor_failed_starts": 0,
+   "v_min_supplied": 0.6667947706099363,
+   "f_min_supplied": 56.80556044955111,
+   "I_max_1min": 0.6692267386309069,
+   "dsm_refused": {
+    "power": 36394,
+    "uv": 0,
+    "current": 0,
+    "backoff": 0
+   },
+   "P_avail": 2999.005722097375
+  },
+  "Xs-25": {
+   "trips": 1,
+   "ENS_pct_res": 10.118954939505329,
+   "ENS_pct_crit": 0.04167824074143051,
+   "res_time_avail": 95.99673997792013,
+   "mill_done_pct": 0.0,
+   "pump_h": 4.000004629594796,
+   "motor_failed_starts": 0,
+   "v_min_supplied": 0.6860102249918144,
+   "f_min_supplied": 55.014594944333176,
+   "I_max_1min": 0.6287036695875357,
+   "dsm_refused": {
+    "power": 56760,
+    "uv": 0,
+    "current": 0,
+    "backoff": 1621
+   },
+   "P_avail": 2999.005722097375
+  },
+  "Xs+25": {
+   "trips": 0,
+   "ENS_pct_res": 10.345946608059604,
+   "ENS_pct_crit": 0.0,
+   "res_time_avail": 95.9953703794717,
+   "mill_done_pct": 100.0,
+   "pump_h": 4.000004629594796,
+   "motor_failed_starts": 0,
+   "v_min_supplied": 0.655138771280668,
+   "f_min_supplied": 58.31923054632522,
+   "I_max_1min": 0.6741264933362593,
+   "dsm_refused": {
+    "power": 36459,
+    "uv": 0,
+    "current": 0,
+    "backoff": 0
+   },
+   "P_avail": 2999.005722097375
+  },
+  "kappa-20": {
+   "trips": 0,
+   "ENS_pct_res": 10.298124065638191,
+   "ENS_pct_crit": 0.0,
+   "res_time_avail": 96.01890433004365,
+   "mill_done_pct": 100.0,
+   "pump_h": 4.000004629594796,
+   "motor_failed_starts": 0,
+   "v_min_supplied": 0.6566652839190804,
+   "f_min_supplied": 57.90406651623359,
+   "I_max_1min": 0.6805657630756621,
+   "dsm_refused": {
+    "power": 36332,
+    "uv": 0,
+    "current": 0,
+    "backoff": 0
+   },
+   "P_avail": 2999.005722097375
+  },
+  "kappa+20": {
+   "trips": 0,
+   "ENS_pct_res": 10.464040115400271,
+   "ENS_pct_crit": 0.0,
+   "res_time_avail": 95.94984568805471,
+   "mill_done_pct": 0.00048309178745098436,
+   "pump_h": 4.000004629594796,
+   "motor_failed_starts": 0,
+   "v_min_supplied": 0.6768571152322683,
+   "f_min_supplied": 55.744009332159216,
+   "I_max_1min": 0.6217239646146928,
+   "dsm_refused": {
+    "power": 57209,
+    "uv": 0,
+    "current": 0,
+    "backoff": 1770
+   },
+   "P_avail": 2999.005722097375
+  },
+  "J-25": {
+   "trips": 0,
+   "ENS_pct_res": 10.345946608059604,
+   "ENS_pct_crit": 0.0,
+   "res_time_avail": 95.9953703794717,
+   "mill_done_pct": 100.0,
+   "pump_h": 4.000004629594796,
+   "motor_failed_starts": 0,
+   "v_min_supplied": 0.6584270956597302,
+   "f_min_supplied": 56.29268239143855,
+   "I_max_1min": 0.6704861547309394,
+   "dsm_refused": {
+    "power": 36392,
+    "uv": 0,
+    "current": 0,
+    "backoff": 0
+   },
+   "P_avail": 2999.005722097375
+  },
+  "J+25": {
+   "trips": 0,
+   "ENS_pct_res": 10.345946608059604,
+   "ENS_pct_crit": 0.0,
+   "res_time_avail": 95.9953703794717,
+   "mill_done_pct": 100.0,
+   "pump_h": 4.000004629594796,
+   "motor_failed_starts": 0,
+   "v_min_supplied": 0.6735434948874098,
+   "f_min_supplied": 57.219915464141664,
+   "I_max_1min": 0.6690741773708511,
+   "dsm_refused": {
+    "power": 36393,
+    "uv": 0,
+    "current": 0,
+    "backoff": 0
+   },
+   "P_avail": 2999.005722097375
+  },
+  "Q-25": {
+   "trips": 0,
+   "ENS_pct_res": 23.088164662317663,
+   "ENS_pct_crit": 0.0,
+   "res_time_avail": 89.69984569118763,
+   "mill_done_pct": 0.0,
+   "pump_h": 4.000004629594796,
+   "motor_failed_starts": 0,
+   "v_min_supplied": 0.8075063052937316,
+   "f_min_supplied": 58.386082075403884,
+   "I_max_1min": 0.4678364240094917,
+   "dsm_refused": {
+    "power": 54713,
+    "uv": 0,
+    "current": 0,
+    "backoff": 0
+   },
+   "P_avail": 2199.511519792535
+  },
+  "Q+25": {
+   "trips": 0,
+   "ENS_pct_res": 0.0,
+   "ENS_pct_crit": 0.0,
+   "res_time_avail": 100.00000000164958,
+   "mill_done_pct": 100.0,
+   "pump_h": 4.000004629594796,
+   "motor_failed_starts": 0,
+   "v_min_supplied": 0.6853435647981693,
+   "f_min_supplied": 58.32614810616175,
+   "I_max_1min": 0.8267279428517122,
+   "dsm_refused": {
+    "power": 7816,
+    "uv": 0,
+    "current": 0,
+    "backoff": 0
+   },
+   "P_avail": 3776.2960774446515
+  }
+ }
+}

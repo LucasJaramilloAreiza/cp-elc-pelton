@@ -1,0 +1,364 @@
+% =====================================================================
+%  DRAFT WiP v0.5 -- IEEE ICPS 2027 (Lisbon), Work-in-Progress paper, max 4 pages incl. references
+%  WiP track (topic T05 ICPS Energy). Deadline 16 Feb 2027.
+%  Red [A] = ASSUMED value (replace with Bocatoma data).
+%  Orange TODO = action for the authors.  \draftfalse hides all marks.
+% =====================================================================
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\newif\ifdraft \drafttrue
+\ifdraft
+  \newcommand{\A}{\textcolor{red}{\textsuperscript{[A]}}}
+  \newcommand{\todo}[1]{\textcolor{orange}{\textbf{[TODO: #1]}}}
+\else
+  \newcommand{\A}{}
+  \newcommand{\todo}[1]{}
+\fi
+
+\begin{document}
+
+\title{Work in Progress: A Low-Cost Cyber-Physical Electronic Load Controller
+with Edge Demand Management for Needle-less Pelton Micro-Hydro}
+
+\author{
+\IEEEauthorblockN{Lucas Jaramillo Areiza}
+\IEEEauthorblockA{\textit{Universidad Distrital Francisco Jos\'e de Caldas}, Bogot\'a, Colombia\\
+EPICS in IEEE project ``Bocatoma Veredal'' \quad lucasjaramillolol@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Community micro-hydro plants often use Pelton turbines with a fixed
+(needle-less) nozzle, so an electronic load controller (ELC) diverts the
+surplus to a dump load, but it is blind to what the community consumes. This
+work-in-progress paper presents a cyber-physical ELC on one ESP32 with an
+energy-metering chip. A PI loop drives a binary dump bank; a demand manager
+uses the measured dump power as the surplus and a Thevenin model of the
+harmonic-excited alternator to admit, defer, shed and rotate loads, checking
+each motor start for voltage dip, stator current, relay curve and shaft
+power; and a thermal digital twin tracks cooling degradation. A watchdog
+armed after boot, together with a valve interlock, makes controller failures
+and black starts safe. In software-in-the-loop simulation with assumed
+parameters, a dry-season day had no protection trips (30 and 7 for a
+conventional ELC and static load shedding) and 10.3\,\% residential energy
+not served (42.9 and 26.6\,\%). The results also give design requirements
+for the plant.
+\end{abstract}
+
+\begin{IEEEkeywords}
+micro-hydro, electronic load controller, cyber-physical systems, demand-side
+management, digital twin, rural electrification
+\end{IEEEkeywords}
+
+\section{Introduction}
+Small hydropower is a mature option for rural electrification \cite{paish2002},
+with a large unexploited potential in Colombia \cite{morales2015}. Small
+community Pelton schemes often remove the needle valve to cut cost
+\cite{thake2000,harvey1993}; mechanical power is then constant and an
+electronic load controller (ELC) diverts unused power to a dump load
+\cite{harvey1993,singh2006}, improved by fuzzy-PI control \cite{ofosu2022}
+or zero-crossing switching \cite{ali2020}. These designs solve the surplus but
+not the \emph{deficit}: when an evening peak plus a mill start exceeds the
+available power, the protection disconnects every household. Demand-side
+management for mini-grids \cite{harper2013,rajbhandari2022} targets
+battery-based systems, while cyber-physical systems \cite{lee2008,colombo2017}
+and digital twins \cite{tao2019,ersan2024} enter hydropower mostly in large
+plants. This work brings them to the lowest-cost end, where one
+microcontroller must do everything. Its contributions are: (i) a CP-ELC
+architecture in which an ESP32 and a metering chip perform frequency control,
+demand management and condition monitoring offline, with a fail-safe and
+black-start design; (ii) a model-based motor admission rule with
+feed-forward, back-off and model correction; and (iii) a simulation
+comparison with a conventional ELC and static under-frequency load shedding
+(UFLS), with open Python/MATLAB models and a C++ controller core
+(\url{https://github.com/LucasJaramilloAreiza/cp-elc-pelton}).
+
+\section{System and Models}
+\label{sec:sys}
+The plant, being built by an EPICS in IEEE student team for a rural community
+in Yarumal (Antioquia), has a fixed-nozzle Pelton runner driving an ST-5
+single-phase alternator \cite{st_manual} (\SI{5}{kW}, PF\,1,
+\SI{230}{V}/\SI{21.8}{A}, \SI{1800}{rpm}) through a 72T/28T belt. The ST-5
+uses third-harmonic self-excitation and \emph{no voltage regulator}. With a
+fixed nozzle the flow is set by the nozzle, not by the river: the dry season
+uses a smaller nozzle insert ($0.6\,Q$), otherwise the forebay would empty.
+Table~\ref{tab:params} lists the parameters; \A{} marks assumptions. The
+manual gives class E stator insulation (\SI{120}{\celsius}).
+
+\begin{table}[t]
+\centering
+\caption{Model parameters (\A{} = assumed)}
+\label{tab:params}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}ll|ll@{}}
+\toprule
+\multicolumn{2}{c|}{Turbine, belt, dump} & \multicolumn{2}{c}{Alternator, loads, twin} \\ \midrule
+$H$, $Q$ & \SI{45}{m}\A, \SI{16.5}{L/s}\A & $S_b$, $V_n$, $I_n$ & \SI{5}{kVA}, \SI{230}{V}, \SI{21.8}{A} \\
+$Q_{dry}$ & $0.6\,Q$\A & $R_a$ (\SI{95}{\celsius}), $X_s$ & 0.10, 0.35 pu\A \\
+$C_v$, $k$ & 0.97, 0.80\A & $\beta$, $E_{max}$, $\kappa$ & 1.5, 1.35 pu\A, 0.154 \\
+$D$, $b$ & \SI{0.362}{m}\A, \SI{0.01}{N.m.s}\A & $P_{\mathrm{fe}}$, $P_{\mathrm{fw}}$ & \SI{150}{W}, \SI{150}{W}\A \\
+$N$, $\eta_b$ & 72/28, 0.96\A & $J$ (gen. shaft) & \SI{0.25}{kg.m^2}\A \\
+Dump bank & \SI{6}{kW}, 5 stages\A & Mill & \SI{1.5}{kW}, PF 0.8\A \\
+LSB & \SI{194}{W} & \quad DOL start & $5I_{n,m}$, PF 0.5, \SI{0.5}{s}\A \\
+$K_p$, $K_i$ & \SI{1200}{W/Hz}, \SI{2400}{W/(Hz.s)} & Pump & \SI{0.75}{kW}, PF 0.75\A \\
+$P_{avail}$ & \SI{5.03}{}/\SI{3.00}{kW} & \quad DOL start & $5I_{n,m}$, PF 0.5, \SI{0.6}{s}\A \\
+Runaway & \SI{128}{Hz} ($2.14\times$) & $C_w$, $C_h$ & \SI{9}{}, \SI{30}{kJ/K}\A \\
+Homes/feeders & 25 / 3\A & $R_{wh}$, $R_{ha,0}$ & 0.070, \SI{0.050}{K/W}\A \\ \bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=3mm and 4mm,
+  box/.style={draw, rounded corners=1.5pt, align=center, minimum height=6mm, inner sep=2pt},
+  arr/.style={-{Latex[length=1.6mm]}, thin}]
+\node[box, fill=blue!8] (pel) {Pelton\\fixed nozzle};
+\node[box, fill=blue!8, right=of pel] (belt) {HTD belt\\72T/28T};
+\node[box, fill=blue!8, right=of belt] (gen) {ST-5\\alternator};
+\node[box, fill=gray!10, right=of gen] (bus) {AC bus};
+\node[box, fill=green!8, right=of bus, text width=13mm] (lds) {critical, 3 feeders, pump, mill};
+\node[box, fill=red!8, below=7mm of bus, text width=13mm] (dump) {5-stage dump bank};
+\node[box, fill=orange!12, below=13mm of belt, xshift=3mm, text width=29mm] (esp) {\textbf{ESP32 + metering chip}\\PI-ELC (every cycle)\\DSM (1 s) $\cdot$ thermal EKF (60 s)};
+\node[box, fill=gray!10, left=6mm of esp] (rpi) {RPi offline\\dashboard};
+\node[box, fill=yellow!15, above=3mm of pel, xshift=9mm, text width=30mm] (os) {OS relay $\rightarrow$ deflector (proposed)};
+\draw[arr] (pel) -- (belt); \draw[arr] (belt) -- (gen); \draw[arr] (gen) -- (bus);
+\draw[arr] (bus) -- (dump); \draw[arr] (bus) -- (lds);
+\draw[arr, dashed] (gen.south) -- node[pos=0.45, left]{$f,V,I,P,Q,T_h$} (gen.south |- esp.north);
+\draw[arr, dashed] ([yshift=2mm]esp.east) -| node[pos=0.35, below]{stages, WD} (dump.south);
+\draw[arr, dashed] ([yshift=-2.5mm]esp.east) -| node[pos=0.25, below]{relays} (lds.south);
+\draw[arr, dashed, <->] (rpi) -- node[above]{Wi-Fi} (esp);
+\draw[arr, dashed] ([xshift=-9mm]os.south) -- (pel.north);
+\end{tikzpicture}
+\caption{CP-ELC architecture (solid: power; dashed: information). WD:
+hardware watchdog; if the ESP32 stops it closes the whole dump bank and
+opens the consumer contactor.}
+\label{fig:arch}
+\end{figure}
+
+In Fig.~\ref{fig:arch}, the ESP32 measures frequency from the zero
+crossings; a two-channel metering chip \cite{ade7953} gives $V$, $I$, $P$ and
+$Q$ of the generator and of the dump bank; two DS18B20 sensors measure the
+housing and the inlet-air temperature. The dump load is a five-stage binary
+bank switched by zero-cross solid-state relays, avoiding phase-angle
+harmonics that would disturb the harmonic excitation \cite{ali2020}. Relays
+connect critical loads, three residential feeders and two motors (pump, mill)
+with PF-correction capacitors (PF\,0.95\A) switched with the motor and sized
+below its no-load reactive power to avoid self-excitation.
+
+The runner torque follows the impulse model \cite{thake2000},
+$T_t=\rho Qr(v_j-\omega_t r)(1+k)-b\omega_t$, so the unit runs away to
+\SI{128}{Hz} at no load. The alternator is a Thevenin source with
+$Z=R_a+jX_sf/f_n$ and an EMF that grows with speed and, through the harmonic
+winding, with current:
+\begin{equation}
+E=\min\{E_{max},(1+\kappa|I|)(f/f_n)^{\beta}\},\quad V=E/|1+ZY|,
+\label{eq:thevenin}
+\end{equation}
+with $\kappa$ set for $V=1$\,pu at no load and at rated load; $X_s$ is an
+\emph{effective} reactance and the most uncertain parameter. Loads are
+admittances; a motor starts with $k_{st}$ times its rated current $I_{n,m}$
+at PF$_{st}$, accelerates at a rate $\propto V^2$ and stalls below
+\SI{0.6}{pu}. The mill starts direct-on-line and unloaded, since a
+phase-angle soft starter would inject harmonics and reduce torque. The shaft
+obeys $J\omega\dot\omega=T_g\omega-V^2\mathrm{Re}(Y)S_b-R_a|I|^2S_b-P_0$.
+
+\section{Edge Control}
+\emph{Fast loop.} At every zero crossing a PI law with anti-windup
+($K_p=\SI{1200}{W/Hz}$, $K_i=\SI{2400}{W/(Hz.s)}$) sets the dump power, and a
+first-order sigma-delta modulator converts it into the 5-bit stage code
+($\Delta=\SI{194}{W}$). The code changes only at the rising zero crossing, so
+every stage conducts whole cycles and no DC current flows; flicker from the
+toggling LSB \cite{iec61000_4_15} must be checked on the bench.
+
+\emph{Demand manager.} With constant hydraulic input, the measured dump power
+$P_d$ is the surplus. Every second, on 1-s averages, it \emph{sheds} the
+lowest-priority group if $\bar f<\SI{59.3}{Hz}$ and $P_d<\SI{250}{W}$ (or
+$\bar f<\SI{58.5}{Hz}$); after \SI{30}{s} of surplus it \emph{admits} the
+highest-priority waiting group (feeders if $P_d$ exceeds their power, learned
+from switching steps; motors by Algorithm~\ref{alg:adm}); it \emph{defers}
+motor requests; and it \emph{rotates} shed feeders in \SI{15}{min} slots. The
+motor rule checks that the running motor fits (power, and stator current at
+an assumed 1.05 service factor, since the ELC keeps $P$ constant while the
+motor adds $Q$), that the start succeeds (stall limit and UV-relay curve,
+predicted with the dump still connected), and that the dump can cover the
+extra shaft power, which includes the copper losses at a start current near
+\SI{1.6}{pu}. The dump is then opened by feed-forward and held during the
+start; removing it raises $V$ slightly, which is conservative for the voltage
+check and slightly optimistic for the copper losses. A failed start triggers
+back-off and a \SI{25}{\%} model correction, reset after a successful start.
+Next, $X_s$ and $\kappa$ will be identified on line from the $V$, $I$, $P$ and
+$Q$ measured during the first starts, closing the loop of the model.
+
+\begin{algorithm}[t]
+\caption{Motor admission (every \SI{1}{s}, after \SI{30}{s} of surplus)}
+\label{alg:adm}
+\small
+\begin{algorithmic}[1]
+\Require pre-event 1-s averages $P_{gen}$, $P_d$; admittances $Y_c$
+(consumers, from $P,Q,V$) and $Y_d$ (dump); motor data $P_{run}$, $Y_{run}$,
+$Y_{st}$, $t_{acc}$; correction $k_m$ (initially 1)
+\If{$t<t_{block}$ \textbf{or} $P_d\le P_{run}+P_{res}$} \Return defer\EndIf
+\State $G_d\gets$ dump conductance that holds $P_{gen}$ with $Y_c+Y_{run}$
+\State $\hat I_{run}\gets |I|$ from (\ref{eq:thevenin}) with $Y_c+Y_{run}+G_d$
+\If{$\hat I_{run}>1.05$} \Return defer \Comment{stator current}\EndIf
+\State $(\hat V_{st},\hat I_{st})\gets$ (\ref{eq:thevenin}) with $Y_c+Y_d+Y_{st}$
+\Comment{dump still on}
+\If{$\hat V_{st}<0.65$ \textbf{or} $t_{acc}/\hat V_{st}^2>0.6\,t_{UV}$}
+\Return defer\EndIf
+\State $\Delta P\gets k_m\big[\Delta(V^2\mathrm{Re}\,Y)S_b+R_a(\hat I_{st}^2-I_0^2)S_b\big]+P_{res}$
+\If{$\Delta P>P_d$} \Return defer \Comment{dump cannot cover it}\EndIf
+\State close relay; open dump worth $\Delta P$ for $1.5\,t_{acc}/\hat V_{st}^2$
+\State \textbf{if} trip or shed within \SI{10}{s}: $n\gets n+1$,
+$t_{block}\gets t+30\cdot2^{n-1}$\,min, $k_m\gets1.25k_m$; \textbf{else} $n\gets0$, $k_m\gets1$
+\end{algorithmic}
+\end{algorithm}
+
+\emph{Fail-safe and black start.} A hardware watchdog closes the whole dump
+bank through a normally-closed contactor and opens the consumer contactor if
+the heartbeat stops for \SI{0.3}{s}; an independent over-speed relay
+(\SI{64}{Hz}) releases a jet deflector, a proposed mechanical requirement.
+Since a self-excited alternator cannot build up voltage with the full bank
+connected, the ESP32 runs from a battery, the watchdog is armed after the
+first heartbeat, the dump is released gradually, and the penstock valve is
+interlocked with a ``controller ready'' signal and opened slowly, because
+runaway depends on the nozzle pressure.
+
+\emph{Thermal twin.} A two-node model (winding, housing) \cite{mellor1991}
+with copper loss from the measured current and $R_a(T)$ ($R_a=\SI{0.10}{pu}$
+at \SI{95}{\celsius}) feeds an EKF \cite{simon2006} that estimates the
+housing-to-ambient resistance $R_{ha}$ every minute. It is identifiable
+because the ELC keeps the losses constant; the winding-to-housing resistance
+is not, and must be calibrated at commissioning.
+
+\emph{Real-time split.} Under FreeRTOS, the PI task has the highest priority
+on core~1 and is released by the zero-crossing interrupt; its deadline is the
+next rising crossing minus a margin. The demand manager (\SI{1}{s}) and the
+EKF (\SI{60}{s}) run at low priority on core~0 with Wi-Fi. The C++ core
+matches the Python controller (PI within $\pm1$ LSB, EKF within
+\SI{0.05}{\%}). \todo{WCET of each task, PI jitter and core loads measured
+with elc\_bench}
+
+\section{Preliminary Results}
+The plant is simulated in Python (\SI{1}{ms} steps for transients, one cycle
+for 24-h runs) with noise on $f$ and on the metered powers; all results are
+software-in-the-loop with assumed parameters. Baselines: a
+\emph{conventional} ELC (manual re-closure after \SI{10}{min}) and
+\emph{static UFLS} (59.0/58.5/\SI{58.0}{Hz} stages shedding motors, feeder C
+and feeder B, with staged restoration and lock-out after two operations).
+Synthetic profiles represent 25 homes (evening peak \SI{3}{kW}), critical
+loads, three milling jobs and a \SI{4}{h} pump quota.\A{} Supply is reported
+as time availability and energy not served (ENS) at nominal voltage; energy
+balances close within \SI{0.1}{\%}.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/fig_transients.pdf}
+\caption{Preliminary SIL transients: (a) S1 load rejection; (b) S2 terminal
+voltage during a DOL mill start with \SI{2}{kW} of other load; (c) S5 ESP32
+hang at \SI{1}{s} followed by a load rejection at \SI{2}{s}; (d) S6 black
+start.}
+\label{fig:trans}
+\end{figure*}
+
+\emph{Transients} (Fig.~\ref{fig:trans}). After a
+\SI{4.5}{}$\rightarrow$\SI{0.5}{kW} rejection a fixed ballast reaches
+\SI{66}{Hz} in \SI{0.23}{s}, while the PI-ELC peaks at \SI{62.3}{Hz}. A
+loaded DOL mill start keeps $V<\SI{0.75}{pu}$ for \SI{3}{s} and trips the UV
+relay; unloaded, only for \SI{1.0}{s}. The copper losses cause a
+\SI{0.65}{kW} shaft deficit; the feed-forward raises the frequency minimum
+from 59.45 to \SI{59.84}{Hz}. If the ESP32 hangs before a rejection, the
+watchdog prevents any over-speed (the unit settles at \SI{56.7}{Hz} with the
+bank alone), whereas the deflector alone allows \SI{82}{Hz}. In a black start
+with the bank connected at boot the alternator never excites; with the armed
+watchdog it excites at \SI{15}{s}.
+
+\begin{table}[t]
+\centering
+\caption{24-h SIL results (preliminary, assumed parameters). Wet season:
+all schemes with motor PF correction; dry season: none}
+\label{tab:daily}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lccc|ccc@{}}
+\toprule
+ & \multicolumn{3}{c|}{Wet (\SI{5.03}{kW}), PFC} & \multicolumn{3}{c}{Dry (\SI{3.0}{kW})}\\
+Metric & Conv. & UFLS & Prop. & Conv. & UFLS & Prop. \\ \midrule
+Protection trips & 0 & 0 & 0 & 30 & 7 & 0 \\
+Blackout [min] & 0 & 0 & 0 & 300 & 70 & 0 \\
+Critical time avail. [\%] & 100 & 100 & 100 & 79.2 & 95.1 & 100 \\
+Residential time avail. [\%] & 100 & 100 & 100 & 79.2 & 81.3 & 96.0 \\
+Critical ENS [\%] & 0 & 0 & 0 & 12.5 & 2.9 & 0 \\
+Residential ENS [\%] & 0 & 0 & 0 & 42.9 & 26.6 & 10.3 \\
+Milling done [\%] & 100 & 100 & 100 & 100 & 0 & 100 \\
+Pump run [h] (need 4) & 4.0 & 4.0 & 4.0 & 2.1 & 0 & 4.0 \\
+Energy to consumers [kWh] & 39.0 & 39.0 & 39.3 & 25.3 & 27.0 & 36.9 \\
+Time $I>\SI{1.05}{pu}$ [min] & 45 & 45 & 0 & 0 & 0 & 0 \\
+Min. $V$ supplied [pu] & 0.71 & 0.63 & 0.72 & 0.55 & 0.55 & 0.67 \\
+Relay operations & 8 & 12 & 8 & 324 & 162 & 28 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\emph{Daily operation} (Table~\ref{tab:daily}). In the dry season the
+conventional ELC trips 30 times from 18:04 and keeps re-closing into the
+overload; static UFLS trips 7 times and, shedding motors first and locking
+them out, does no milling or pumping. The CP-ELC never trips, rotates one
+feeder during the peak, completes the pump quota at night and defers the mill
+until the dump can cover its start. In the wet season the alternator already
+runs at rated current, so reactive motor loads overload it. Without PF
+correction the baselines exceed \SI{1.05}{pu} for \SI{116}{min} and the CP-ELC
+refuses both motors; with capacitors the baselines still exceed it for
+\SI{45}{min}, when the timed pump and the evening mill coincide, while the
+CP-ELC serializes them. UFLS also sheds both motors on a mill-start dip and
+restores them together, a double start that dips to \SI{0.63}{pu}.
+With a nozzle sized for \SI{90}{\%} of the rating (\SI{4.5}{kW}) the CP-ELC
+serves all motor tasks without trips and at \SI{0.98}{pu} maximum current
+even without capacitors (\SI{0.93}{pu} with them), while the conventional ELC
+trips twice in the evening peak.
+
+\emph{Sensitivity and thermal twin.} The controller model is kept nominal while
+the plant changes. $X_s{+}25\,\%$, $\kappa{-}20\,\%$ and $J\pm25\,\%$ leave the
+dry-season results unchanged. With $X_s{-}25\,\%$ or $\kappa{+}20\,\%$ the start
+needs up to \SI{50}{\%} more shaft power than predicted: without back-off
+this caused 101 UF trips a day; with it, one failed start (one trip, or one
+shed) blocks the mill and avoids the rest. A \SI{25}{\%} smaller nozzle (or a
+lower head) doubles the residential ENS. The twin estimates $R_{ha}$ within
+\SI{0.3}{\%} and warns of overheating 4.8 days ahead under progressive
+fan-guard clogging; a \SI{20}{\%} error in $R_a$ or \SI{30}{\%} in the
+winding-to-housing resistance makes the warning late.
+
+\section{Discussion and Ongoing Work}
+The main design requirement is that, with a fixed nozzle, the ELC keeps the
+alternator at the nozzle power all day: at \SI{100.6}{\%} of the rating the
+healthy winding reaches \SI{98}{\celsius} at \SI{30}{\celsius} ambient, only
+\SI{12}{K} below the alarm, and any reactive load overloads it. The nozzle
+should deliver at most \SI{90}{\%} of the rating (\SI{85}{\celsius}), so the
+results at \SI{5.03}{kW} are a worst case. Ongoing work: timing measurements
+on the ESP32, processor-in-the-loop tests, on-line identification of $X_s$
+and $\kappa$, a bench test with a motor-driven ST-5, and field validation with
+the Bocatoma data once the turbine is installed.
+
+\section*{Acknowledgment}
+The author thanks the EPICS in IEEE program for supporting the Bocatoma
+Veredal project.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
